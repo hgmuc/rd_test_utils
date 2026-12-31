@@ -16,5 +16,5 @@ pytest_plugins = [
     "rd_test_utils.fixtures.config",
     "rd_test_utils.fixtures.lvl1",
     "rd_test_utils.fixtures.lvl2",
+    "rd_test_utils.fixtures.osmium_raw",
 ]
-

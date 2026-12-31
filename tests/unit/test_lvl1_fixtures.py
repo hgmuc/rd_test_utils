@@ -1,13 +1,15 @@
-from unittest.mock import patch #, MagicMock
-#from pathlib import Path
-from rd_test_utils.fixtures.lvl1 import _get_rev_tagset_dict_path
-from rd_test_utils.fixtures.lvl1 import DATA_ROOT
+from unittest.mock import patch  # , MagicMock
+
+# from pathlib import Path
+from rd_test_utils.fixtures.lvl1 import DATA_ROOT, _get_rev_tagset_dict_path
+
 
 def test_data_root_path():
     """Verify that DATA_ROOT points to the expected internal package directory."""
     assert DATA_ROOT.name == "lvl1"
     assert DATA_ROOT.parent.name == "data"
     assert "rd_test_utils" in str(DATA_ROOT)
+
 
 @patch("rd_test_utils.fixtures.lvl1.do_ungzip_pkl")
 def test_tagset_dict_logic(mock_ungzip, tmp_path):
@@ -17,12 +19,13 @@ def test_tagset_dict_logic(mock_ungzip, tmp_path):
     fake_data.mkdir()
     gz_file = fake_data / "TAGSET_DICT.gzip"
     gz_file.write_text("dummy")
-    
+
     mock_ungzip.return_value = {"key": "value"}
-    
+
     from rd_test_utils.fixtures.lvl1 import _load_data
+
     result = _load_data("TAGSET_DICT", custom_root=fake_data)
-    
+
     assert result == {"key": "value"}
     mock_ungzip.assert_called_once_with(str(gz_file))
 
@@ -37,7 +40,7 @@ def test_tagset_dict(tagset_dict):  # type(ignore)
 
 def test_rev_tagset_dict_path_logic():
     """
-    Verify the path logic specifically. 
+    Verify the path logic specifically.
     We test the helper, not the fixture.
     """
     expected_path = "C:/01_AnacondaProjects/osmium/lvl1"
@@ -46,7 +49,7 @@ def test_rev_tagset_dict_path_logic():
 
 def test_rev_tagset_dict_logic_integration(rev_tagset_dict):
     """
-    If you want to test the fixture behavior, 
+    If you want to test the fixture behavior,
     pass it as an argument to the test.
     """
     print("rev_tagset_dict", type(rev_tagset_dict))
@@ -55,7 +58,7 @@ def test_rev_tagset_dict_logic_integration(rev_tagset_dict):
     assert max(rev_tagset_dict) > 0
     assert isinstance(rev_tagset_dict[max(rev_tagset_dict)], tuple)
     assert len(rev_tagset_dict[max(rev_tagset_dict)]) > 0
-    
+
 
 '''
 @patch("rd_test_utils.fixtures.lvl1.load_rev_tagset_dict")
