@@ -4,40 +4,73 @@ on:
   push:
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   test:
-    runs-on: ubuntu-latest
-    env:
-      # This makes the token available to the shell session
-      GH_TOKEN: ${{ secrets.MY_GITHUB_TOKEN }}
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python-version: ["3.13"]
+
+    runs-on: ${{ matrix.os }}
 
     steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-python@v5
+      - name: Checkout rd_test_utils
+        uses: actions/checkout@v7
         with:
-          python-version: "3.10"
+          path: rd_test_utils
+          fetch-depth: 0
 
-      # Step 0: Git Authentication
-      - name: Configure git authentication
+      - name: Checkout basic_helpers
+        uses: actions/checkout@v7
+        with:
+          repository: hgmuc/basic_helpers
+          token: ${{ secrets.BASIC_HELPERS_TOKEN }}
+          path: basic_helpers
+          ref: v0.5.3
+          fetch-depth: 0
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v10.4.2
+        with:
+          python-version: ${{ matrix.python-version }}
+          enable-cache: true
+
+      - name: Create workspace configuration
+        shell: bash
         run: |
-          git config --global url."https://x-access-token:${GH_TOKEN}@github.com/".insteadOf "https://github.com/"      
+          cat > pyproject.toml <<'EOF'
+          [tool.uv.workspace]
+          members = [
+              "basic_helpers",
+              "rd_test_utils",
+          ]
 
-      # Step 1: Install dependencies using requirements.txt to catch --find-links
-      #- name: Install dependencies from requirements => NOT RECOMMENDED
-      #  run: |
-      #    # We rewrite the URL on the fly using the token
-      #    pip install --find-links https://x-access-token:${GH_TOKEN}@github.com/hgmuc/basic_helpers/releases -r requirements.txt
+          [tool.uv.sources]
+          basic_helpers = { workspace = true }
+          rd_test_utils = { workspace = true }
 
-      # Step 2: Install geom_helpers and its dev tools
-      # Note: We keep this to ensure all [dev] and [typecheck] tools are present
-      - name: Install package in editable mode
-        run: pip install -e .[dev,typecheck]
+          [tool.coverage.run]
+          core = "pytrace"
+          EOF
 
-      # Step 3: Run your tests
-      - name: Run tests
-        run: pytest
+      - name: Install dependencies
+        run: uv sync --package rd_test_utils --all-extras
 
-      # Step 4: Run type checking
-      - name: Run static analysis
-        run: mypy src/
+      - name: Ruff lint
+        working-directory: rd_test_utils
+        run: uv run --no-sync python -m ruff check .
+
+      - name: Ruff format
+        working-directory: rd_test_utils
+        run: uv run --no-sync python -m ruff format --check .
+
+      - name: Tests
+        working-directory: rd_test_utils
+        run: uv run --no-sync python -m pytest -m "not integration and not localdata" --cov=rd_test_utils
+
+      - name: Type checking
+        working-directory: rd_test_utils
+        run: uv run --no-sync python -m mypy src/

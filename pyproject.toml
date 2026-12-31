@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=61.0", "setuptools-scm"]
+requires = ["setuptools>=80", "setuptools-scm>=8"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -8,36 +8,77 @@ dynamic = ["version"]
 # version = "0.1.0"  # set dynamically scm versioning (based on tags)
 description = "Utilities (e.g. fixtures) and data for CI"
 readme = "README.md"
-requires-python = ">=3.10"
-# "shapely>=2.0.0", "numpy>=1.26.4", "pandas>=2.2.2", "geopandas>=1.0.1", "sqlite3>3.46.0", "numba>=0.51.2"
-# "basic_helpers @ git+https://github.com/you/basic_helpers.git@v0.1.0"
-dependencies = ["pytest>=7.0", "pandas>=2.2.2", 
-                "basic_helpers @ git+https://github.com/hgmuc/basic_helpers.git@v0.2.1"]  # only Numpy, Pandas and custom packages; not Python standard libraries like gzip, zipfile, ...
+requires-python = ">=3.13"
+# "shapely>=2.1.2", "numpy>=2.1.3", "pandas>=2.3.3", "geopandas>=1.2.0" 
+dependencies = ["pandas>=2.3.3", 
+                "basic_helpers>=0.5.3"]  # only Numpy, Pandas and custom packages; not Python standard libraries like gzip, zipfile, ...
 
 [project.optional-dependencies]
 dev = [
-    "pytest>=7.0",
-    "pytest-cov",
-    "ruff",
+    "pytest>=8.4",
+    "pytest-cov>=7",
+    "pytest-mock",
+    "ruff>=0.14",
+	"pre-commit>=4",
 ]  # use locally with venv pip install -e .[dev]  OR   pip install -e .[dev,typecheck]
-typecheck = ["mypy"]
+typecheck = [
+    "mypy>=1.19",
+    "types-requests",
+    "types-beautifulsoup4",
+]
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
+[tool.setuptools_scm]
+version_file = "src/rd_test_utils/_version.py"
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+addopts = "-ra"
+markers = [
+    "unit: fast isolated unit tests",
+    "integration: integration tests using real data",
+    "slow: slow tests",
+    "localdata: tests requiring local non-repo data"
+]
 
 [tool.ruff]
+target-version = "py313"
 line-length = 140
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = [
+    "E",
+    "F",
+    "I",
+    "UP",
+    "B",
+]
+
+ignore = [
+  "B905",  # Parameter strict in zip() not set
+]
+
+# Example
+#unfixable = [
+#  "F841",  # unused variable. ruff keeps the call, but mostly we want to get rid of it all
+#  "F601",  # automatic fix might obscure issue
+#]
+
+#[tool.ruff.lint.per-file-ignores]
+# Mutable data structure (list) as parameter default: zoom_lvls = [9]
+#"src/geom_helpers/elevation/ElevationDataSource.py" = ["B006"]
+
+[tool.ruff.format]
+quote-style = "double"
 
 [tool.mypy]
+python_version = "3.13"
 ignore_missing_imports = true  # i.e. not strict
 warn_return_any = true
 warn_unused_configs = true
 # strict = true
 # additionally Pyright (Pylance) type checking can be enabled in .vscode/settings "python.analysis.typeCheckingMode": "basic"  
 # Pyright setting options: "off | basic | strict"
-
-[tool.setuptools_scm]
-# This enables the automatic versioning from Git tags
