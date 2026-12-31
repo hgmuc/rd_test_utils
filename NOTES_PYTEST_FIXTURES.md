@@ -382,10 +382,12 @@ Same test, different file.
 Example:
 
 ```python
-@pytest.fixture(params=[
-    "monaco-latest.osm.pbf",
-    "liechtenstein-latest.osm.pbf",
-])
+@pytest.fixture(
+    params=[
+        "monaco-latest.osm.pbf",
+        "liechtenstein-latest.osm.pbf",
+    ]
+)
 def osm_dataset(request, data_dir):
 
     return data_dir / request.param

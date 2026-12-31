@@ -50,6 +50,7 @@ core = "pytrace"
 target-version = "py313"
 line-length = 140
 src = ["src", "tests"]
+exclude = ["NOTES_PYTEST_FIXTURES.md"]
 
 [tool.ruff.lint]
 select = [
